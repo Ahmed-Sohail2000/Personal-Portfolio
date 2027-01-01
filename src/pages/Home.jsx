@@ -1,23 +1,30 @@
+import { useEffect } from "react";
 import Introduction from "../components/introduction/Introduction";
-import Marquee from "../components/ui/Marquee";
-import Profile from "../components/profile/Profile";
-import Profession from "../components/profession/Profession";
 import Projects from "../components/projects/Projects";
 import Testimonial from "../components/testimonial/Testimonial";
-import WorkTogether from "../components/workTogether/WorkTogether";
+import Experience from "../components/experience/Experience";
+import Profession from "../components/profession/Profession";
+import Profile from "../components/profile/Profile";
 import Contact from "../components/contact/Contact";
 
-const Home = () => (
-  <>
-    <Introduction />
-    <Marquee />
-    <Profile />
-    <Profession />
-    <Projects />
-    <Testimonial />
-    <WorkTogether />
-    <Contact />
-  </>
-);
+const Home = () => {
+  // This page is lazy-loaded, so the browser's own jump to #section runs too early.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+  }, []);
+
+  return (
+    <main>
+      <Introduction />
+      <Projects />
+      <Testimonial />
+      <Experience />
+      <Profession />
+      <Profile />
+      <Contact />
+    </main>
+  );
+};
 
 export default Home;

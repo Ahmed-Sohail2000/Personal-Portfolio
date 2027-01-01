@@ -1,133 +1,268 @@
 @import "tailwindcss";
+@import "@fontsource-variable/mona-sans/wdth.css";
 
-/* Dark mode driven by [data-theme="dark"] on <html> */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Copy beside the 3D shape (wide) rather than under it (upright phones) */
+@custom-variant side (@media (min-width: 64rem) or (min-aspect-ratio: 5/4));
 
-/* Semantic tokens -> Tailwind utilities (bg-surface, text-ink, border-line, ...) */
+/* Palette taken from thermal imaging: cold indigo ground, hot orange signal. */
 @theme inline {
   --color-surface: var(--surface);
-  --color-surface-alt: var(--surface-alt);
   --color-raised: var(--raised);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
+  --color-hot: var(--hot);
+  --color-danger: var(--danger);
 }
 
 @theme {
-  --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --ease-snap: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --font-display: "Mona Sans Variable", system-ui, sans-serif;
+  --font-sans: "Mona Sans Variable", system-ui, sans-serif;
 }
 
-/* Light (default) */
 :root {
-  --surface: #fcfbf9;
-  --surface-alt: #f1efea;
-  --raised: #ffffff;
-  --ink: #1b1e27;
-  --ink-soft: #565a63;
-  --ink-muted: #8b8f98;
-  --line: rgba(27, 30, 39, 0.12);
-  --line-strong: rgba(27, 30, 39, 0.26);
-  --accent: #e7503a;
-  --accent-soft: rgba(231, 80, 58, 0.1);
-  color-scheme: light;
+  --surface: #0c0a18;
+  --raised: #1b1830;
+  --panel: rgba(18, 15, 34, 0.82);
+  --ink: #f4f1fa;
+  --ink-soft: #c3bdd6;
+  --ink-muted: #958eae;
+  --line: rgba(214, 204, 255, 0.16);
+  --control: #756e92;
+  --hot: #ff8a3c;
+  --danger: #ff9f8c;
+  color-scheme: dark;
 }
 
-/* Dark (token swap) */
-[data-theme="dark"] {
-  --surface: #12141a;
-  --surface-alt: #181b22;
-  --raised: #1f232c;
-  --ink: #ecece8;
-  --ink-soft: #a7abb3;
-  --ink-muted: #767a83;
-  --line: rgba(236, 236, 232, 0.14);
-  --line-strong: rgba(236, 236, 232, 0.3);
-  --accent: #ff6a52;
-  --accent-soft: rgba(255, 106, 82, 0.14);
-  color-scheme: dark;
+[data-theme="light"] {
+  --surface: #f7f5fc;
+  --raised: #eae5f6;
+  --panel: rgba(255, 255, 255, 0.86);
+  --ink: #150f2c;
+  --ink-soft: #423b5c;
+  --ink-muted: #675f82;
+  --line: rgba(40, 20, 100, 0.17);
+  --control: #8a82a6;
+  --hot: #c2410c;
+  --danger: #b3261e;
+  color-scheme: light;
 }
 
 html {
   scroll-behavior: smooth;
+  background: var(--surface);
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background-color: var(--surface);
+  font-size: 1.0625rem;
+  line-height: 1.6;
   color: var(--ink);
-  line-height: 1.62;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
-/* Visible focus for keyboard users */
-:where(a, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 2px;
+.font-display {
+  font-stretch: 108%;
 }
 
-/* Entrance + accent motions */
-/* Transform-only: if the animation is ever throttled and never runs, content
-   still resolves visible (just slightly offset) rather than stuck hidden. */
-@keyframes rise {
-  from {
-    transform: translateY(16px);
-  }
-  to {
-    transform: translateY(0);
-  }
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
-@keyframes grow-x {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+
+::selection {
+  background: var(--hot);
+  color: var(--surface);
 }
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
+
+:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 3px;
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 3rem;
+    padding-inline: 1.4rem;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s, border-color 0.16s;
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: var(--surface);
+  }
+  .btn-primary:hover {
+    background: var(--hot);
+  }
+  .btn-plain {
+    border: 1px solid var(--control);
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+    color: var(--ink);
+  }
+  .btn-plain:hover {
+    border-color: var(--hot);
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .btn-sm {
+    height: 2.4rem;
+    padding-inline: 1rem;
+  }
+  .btn-icon {
+    width: 3rem;
+    padding: 0;
+  }
+
+  .nav-link {
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+  .nav-link:hover {
+    color: var(--ink);
+  }
+
+  /* Empty area over a 3D shape: drag turns it, press sends a ripple */
+  .grab {
+    position: absolute;
+    inset: 0;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .grab:active {
+    cursor: grabbing;
+  }
+
+  /* The photo, shown where the 3D stage would put the portrait */
+  .stage-fallback {
+    display: none;
+    position: absolute;
+    top: 5rem;
+    left: 50%;
+    height: calc(54svh - 6rem);
+    width: auto;
+    max-width: 84%;
+    object-fit: contain;
+    translate: -50% 0;
+    mask-image: linear-gradient(#000 75%, transparent);
+  }
+  @variant side {
+    .stage-fallback {
+      top: auto;
+      bottom: 20%;
+      left: 73%;
+      height: 58%;
+      max-width: 42%;
+    }
+  }
+  [data-stage="off"] .stage-fallback {
+    display: block;
+  }
+
+  .tabs {
+    position: relative;
+    display: flex;
+    gap: 2rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab {
+    flex: none;
+    padding-block: 0.85rem;
+    border-bottom: 2px solid transparent;
+    color: var(--ink-muted);
+    font-size: 0.9688rem;
+    font-weight: 500;
+    outline-offset: -3px;
+  }
+  .tab:hover {
+    color: var(--ink);
+  }
+  .tab[aria-current] {
+    border-color: var(--hot);
+    color: var(--ink);
+  }
+
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+  }
+
+  .timeline {
+    border-left: 1px solid var(--ink-muted);
+  }
+  .timeline > li {
+    position: relative;
+    padding: 0 0 2.5rem 2rem;
+  }
+  .timeline > li:last-child {
+    padding-bottom: 0;
+  }
+  .timeline > li::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--hot);
+  }
+
+  .portrait {
+    overflow: hidden;
+    max-width: 24rem;
+    border-radius: 14px;
+    background: linear-gradient(#3a2260, #b23a6c 62%, #ff8a3c);
+  }
+  .portrait img {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding-top: 2rem;
+  }
+
+  .big-email {
+    display: inline-block;
+    margin-top: 0.75rem;
+    font-size: clamp(1.7rem, 5.6vw, 4.6rem);
+    font-stretch: 108%;
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.045em;
+  }
+  .big-email:hover {
+    color: var(--hot);
+  }
+
+  .field {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--control);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .field::placeholder {
+    color: var(--ink-muted);
   }
 }
 
-/* Content is visible by default; .is-in adds a subtle rise on scroll-in. */
-.reveal {
-  opacity: 1;
-}
-.reveal:not(.is-in) {
-  transform: translateY(16px);
-}
-.reveal.is-in {
-  animation: rise 0.55s var(--ease-snap) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal:not(.is-in) {
-    transform: none;
-  }
-}
-
-.accent-bar {
-  animation: grow-x 0.7s var(--ease-snap) 0.2s both;
-}
-
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marquee 24s linear infinite;
-}
-@media (hover: hover) {
-  .marquee:hover .marquee-track {
-    animation-play-state: paused;
+/* Narrow screens: the shape sits above, so the copy gets a quiet ground. */
+@media (max-width: 63.99rem) and (max-aspect-ratio: 5/4) {
+  .project-copy > :is(h3, p) {
+    text-shadow: 0 0 14px var(--surface);
   }
 }
 
@@ -135,14 +270,7 @@ body {
   html {
     scroll-behavior: auto;
   }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+  * {
     transition-duration: 0.01ms !important;
-  }
-  .reveal {
-    opacity: 1;
   }
 }

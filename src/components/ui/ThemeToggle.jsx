@@ -1,45 +1,42 @@
 import { useEffect, useState } from "react";
 
-const readTheme = () => {
-  if (typeof document === "undefined") return "light";
-  return document.documentElement.getAttribute("data-theme") || "light";
-};
-
-const SunIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
-  </svg>
-);
-
-const MoonIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-  </svg>
-);
-
 const ThemeToggle = () => {
-  const [theme, setTheme] = useState(readTheme);
+  const [theme, setTheme] = useState(
+    () => document.documentElement.dataset.theme || "dark"
+  );
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    try {
-      localStorage.setItem("theme", theme);
-    } catch {
-      /* storage unavailable — session-only toggle */
-    }
+    document.documentElement.dataset.theme = theme;
   }, [theme]);
 
   const next = theme === "dark" ? "light" : "dark";
+  const toggle = () => {
+    setTheme(next);
+    // Saved only on a real choice; otherwise the site follows the device.
+    try {
+      localStorage.setItem("theme", next);
+    } catch {
+      /* storage unavailable: lasts for this visit */
+    }
+  };
 
   return (
     <button
       type="button"
-      onClick={() => setTheme(next)}
+      onClick={toggle}
       aria-label={`Switch to ${next} mode`}
-      className="flex h-9 w-9 items-center justify-center rounded-[3px] border border-line text-ink-soft transition-colors duration-150 ease-snap hover:border-ink hover:text-ink"
+      className="flex h-11 w-11 items-center justify-center rounded-lg text-ink-soft hover:text-ink"
     >
-      {theme === "dark" ? <MoonIcon /> : <SunIcon />}
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {theme === "dark" ? (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8" />
+          </>
+        ) : (
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+        )}
+      </svg>
     </button>
   );
 };

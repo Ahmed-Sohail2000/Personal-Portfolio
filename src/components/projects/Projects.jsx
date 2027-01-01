@@ -1,157 +1,91 @@
-import { useMemo, useState } from "react";
-import { projects, PROJECT_FILTERS } from "../../data/projects";
-import Section from "../ui/Section";
+import { useEffect, useRef, useState } from "react";
+import { projects } from "../../data/projects";
 import Container from "../ui/Container";
-import Kicker from "../ui/Kicker";
-import Reveal from "../ui/Reveal";
-
-const ProjectRow = ({ project, index }) => {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <li
-      className={`group border-b border-line transition-[background-color] duration-150 ease-snap hover:bg-raised ${
-        open ? "bg-raised" : ""
-      }`}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="grid w-full grid-cols-[2rem_1fr_auto] items-center gap-4 py-5 text-left sm:grid-cols-[3rem_1fr_auto]"
-      >
-        <span className="font-mono text-[15px] text-ink-muted transition-colors duration-150 ease-snap group-hover:text-accent">
-          {String(index + 1).padStart(2, "0")}
-        </span>
-
-        <span className="min-w-0">
-          <span className="block font-display text-[clamp(1.25rem,2.6vw,1.7rem)] font-semibold leading-[1.12] tracking-[-0.02em] text-ink transition-colors duration-150 ease-snap group-hover:text-accent">
-            {project.title}
-          </span>
-          <span className="mt-2 flex flex-wrap gap-1.5">
-            {project.tags.map((t) => (
-              <span
-                key={t}
-                className="inline-flex items-center rounded-[3px] border border-line-strong px-2 py-0.5 font-mono text-[11px] tracking-[0.03em] text-ink-soft"
-              >
-                {t}
-              </span>
-            ))}
-          </span>
-        </span>
-
-        <span className="flex items-center gap-3">
-          <span className="font-mono text-xs text-ink-muted">{project.year}</span>
-          <span
-            className="text-lg text-ink-muted transition-transform duration-200 ease-snap group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-accent"
-            aria-hidden="true"
-          >
-            &#8599;
-          </span>
-        </span>
-      </button>
-
-      <div
-        className={`grid transition-[grid-template-rows] duration-200 ease-snap group-hover:grid-rows-[1fr] group-focus-within:grid-rows-[1fr] ${
-          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-        }`}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className="grid gap-6 pb-7 pt-1 sm:grid-cols-[200px_1fr] sm:pl-12">
-            <div className="relative aspect-[16/9] rounded-[3px] border border-line bg-surface-alt [background-image:linear-gradient(rgba(27,30,39,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(27,30,39,0.06)_1px,transparent_1px)] [background-size:18px_18px]">
-              <span className="absolute inset-0 flex items-center justify-center font-display text-4xl font-semibold text-accent">
-                {project.title.charAt(0)}
-              </span>
-            </div>
-            <div>
-              <p className="max-w-md text-[14.5px] leading-relaxed text-ink-soft">
-                {project.blurb}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-5">
-                <a
-                  href={project.repo}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-mono text-[12px] text-accent transition-colors duration-150 ease-snap hover:text-ink"
-                >
-                  Source &#8599;
-                </a>
-                {project.demo && (
-                  <a
-                    href={project.demo}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-mono text-[12px] text-accent transition-colors duration-150 ease-snap hover:text-ink"
-                  >
-                    Live demo &#8599;
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </li>
-  );
-};
+import Button from "../ui/Button";
 
 const Projects = () => {
-  const [filter, setFilter] = useState("all");
+  const [active, setActive] = useState(projects[0].slug);
+  const list = useRef(null);
+  const tabs = useRef(null);
 
-  const visible = useMemo(
-    () =>
-      filter === "all"
-        ? projects
-        : projects.filter((p) => p.categories.includes(filter)),
-    [filter]
-  );
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => e.isIntersecting && setActive(e.target.dataset.shape)),
+      { rootMargin: "-50% 0px -50% 0px" }
+    );
+    list.current.querySelectorAll("[data-shape]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  // Keep the current tab in view on narrow screens, without moving the page.
+  useEffect(() => {
+    const bar = tabs.current;
+    const tab = bar.querySelector("[aria-current]");
+    if (tab) bar.scrollTo({ left: tab.offsetLeft - bar.clientWidth / 2 + tab.clientWidth / 2 });
+  }, [active]);
 
   return (
-    <Section id="projects">
-      <Container>
-        <Reveal className="mb-8 flex max-w-2xl flex-col gap-4">
-          <Kicker>Selected work</Kicker>
-          <h2 className="font-display text-[clamp(1.75rem,4vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink">
-            Projects
-          </h2>
-          <p className="text-sm text-ink-soft">
-            Open a row for detail. Filter by focus area.
-          </p>
-        </Reveal>
-
-        <div className="mb-2 flex flex-wrap gap-2">
-          {PROJECT_FILTERS.map((f) => {
-            const active = filter === f.id;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setFilter(f.id)}
-                aria-pressed={active}
-                className={`rounded-[3px] border px-3 py-1.5 font-mono text-[11.5px] tracking-[0.04em] transition-colors duration-150 ease-snap ${
-                  active
-                    ? "border-ink bg-ink text-surface"
-                    : "border-line-strong text-ink-soft hover:border-ink hover:text-ink"
-                }`}
+    <section id="projects" className="relative scroll-mt-0">
+      <h2 className="sr-only">Selected work</h2>
+      <div className="sticky top-16 z-20 border-y border-line bg-surface/75 backdrop-blur-md">
+        <Container>
+          <nav ref={tabs} aria-label="Projects" className="tabs">
+            {projects.map((p) => (
+              <a
+                key={p.slug}
+                href={`#project-${p.slug}`}
+                aria-current={active === p.slug ? "true" : undefined}
+                className="tab"
               >
-                {f.label}
-              </button>
-            );
-          })}
-        </div>
+                {p.short}
+              </a>
+            ))}
+          </nav>
+        </Container>
+      </div>
 
-        <ul className="border-t border-ink">
-          {visible.map((project, i) => (
-            <ProjectRow key={project.slug} project={project} index={i} />
-          ))}
-        </ul>
-        {visible.length === 0 && (
-          <p className="py-10 font-mono text-sm text-ink-muted">
-            Nothing under this filter yet.
-          </p>
-        )}
-      </Container>
-    </Section>
+      <div ref={list}>
+        {projects.map((p) => (
+          <article
+            key={p.slug}
+            id={`project-${p.slug}`}
+            data-shape={p.slug}
+            className="relative flex min-h-svh scroll-mt-0 items-end pb-10 pt-[58svh] side:items-center side:pb-8 side:pt-36"
+          >
+            <div data-grab className="grab" />
+            <Container className="pointer-events-none relative">
+              <div className="project-copy pointer-events-auto max-w-[31rem] side:max-lg:max-w-[48%]">
+                <h3 className="font-display text-[clamp(2rem,4.2vw,3.5rem)] font-medium leading-[1.04] tracking-[-0.035em]">
+                  {p.title}
+                </h3>
+                <p className="mt-5 text-lg leading-relaxed text-ink-soft">{p.blurb}</p>
+                <p className="mt-5 text-[15px] text-ink-muted">
+                  {p.year}, built with {p.tags.join(", ")}
+                </p>
+                <div className="mt-7 flex flex-wrap gap-3">
+                  {p.demo && (
+                    <Button as="a" href={p.demo} target="_blank" rel="noopener noreferrer">
+                      Open live demo
+                    </Button>
+                  )}
+                  <Button
+                    as="a"
+                    variant={p.demo ? "plain" : "primary"}
+                    href={p.repo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`View code for ${p.title}`}
+                  >
+                    View code
+                  </Button>
+                </div>
+              </div>
+            </Container>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 };
 

@@ -1,23 +1,22 @@
 import { useForm, ValidationError } from "@formspree/react";
+import Button from "../ui/Button";
 
-const fieldClass =
-  "w-full rounded-[3px] border border-line-strong bg-raised px-3.5 py-3 text-[15px] text-ink outline-none transition-colors duration-150 ease-snap placeholder:text-ink-muted focus:border-accent";
-const labelClass =
-  "mb-2 block font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-muted";
+const fieldClass = "field";
+const labelClass = "mb-1.5 block font-medium";
 
 const Form = () => {
   const [state, handleSubmit] = useForm("xojagqol");
 
   if (state.succeeded) {
     return (
-      <p className="font-mono text-sm text-ink">
-        Thanks — your message has been sent. I&rsquo;ll be in touch.
+      <p role="status" className="panel self-start p-7 text-lg text-ink">
+        Message sent. I&rsquo;ll reply to your email soon.
       </p>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-xl">
+    <form onSubmit={handleSubmit} className="panel p-6 text-ink sm:p-8">
       <div className="mb-5">
         <label htmlFor="name" className={labelClass}>
           Name
@@ -48,7 +47,7 @@ const Form = () => {
           prefix="Email"
           field="email"
           errors={state.errors}
-          className="mt-1 font-mono text-xs text-accent"
+          className="mt-1 text-sm font-medium text-danger"
         />
       </div>
 
@@ -68,17 +67,18 @@ const Form = () => {
           prefix="Message"
           field="message"
           errors={state.errors}
-          className="mt-1 font-mono text-xs text-accent"
+          className="mt-1 text-sm font-medium text-danger"
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={state.submitting}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-[3px] border border-transparent bg-ink px-6 font-mono text-[12.5px] font-medium uppercase tracking-[0.04em] text-surface transition-[transform,background-color,color] duration-150 ease-snap hover:-translate-y-px hover:bg-accent hover:text-white disabled:pointer-events-none disabled:opacity-60"
-      >
-        {state.submitting ? "Sending…" : "Send message →"}
-      </button>
+      <ValidationError
+        errors={state.errors}
+        className="mb-4 text-sm font-medium text-danger"
+      />
+
+      <Button type="submit" disabled={state.submitting}>
+        {state.submitting ? "Sending…" : "Send message"}
+      </Button>
     </form>
   );
 };
