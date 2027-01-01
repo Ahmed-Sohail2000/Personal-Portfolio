@@ -15,7 +15,7 @@ const Home = () => {
   }, []);
 
   return (
-    <main>
+    <>
       <Introduction />
       <Projects />
       <Testimonial />
@@ -23,7 +23,7 @@ const Home = () => {
       <Profession />
       <Profile />
       <Contact />
-    </main>
+    </>
   );
 };
 

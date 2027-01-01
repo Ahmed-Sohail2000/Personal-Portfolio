@@ -23,7 +23,7 @@ const NavBar = () => {
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-surface/75 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[75rem] items-center justify-between px-6 sm:px-10">
-        <a href="/#introduction" className="font-display text-lg font-semibold tracking-[-0.02em]">
+        <a href="/#introduction" className="py-2 font-display text-lg font-semibold tracking-[-0.02em]">
           Ahmed Sohail
         </a>
 
