@@ -186,19 +186,31 @@ export const createStage = (host, { image, reduced, light = false }) => {
   let hover = null;
   const touch = window.matchMedia("(hover: none)").matches;
   let current = null;
+  let slot = null;
+  let slotY = null;
   let mixT = 1;
   let spin = 0;
   let dragYaw = 0;
   let dragTarget = 0;
   let raf = 0;
   let last = 0;
-  let slot = 0;
+  let trailAt = 0;
   const pointer = { x: 0, y: 0 };
   const pose = { x: 0, y: 0, scale: 1, yaw: 0, pitch: 0, dim: 1 };
   const layout = { w: 1, h: 1, viewW: 1, narrow: false };
 
   const goal = () => {
     const s = SHAPES[current ?? "field"];
+    if (slot?.isConnected) {
+      const r = slot.getBoundingClientRect();
+      const unit = VIEW_H / layout.h;
+      return {
+        x: (r.left + r.width / 2 - layout.w / 2) * unit,
+        y: (layout.h / 2 - r.top - r.height / 2) * unit,
+        scale: (r.height * unit) / 3.25,
+        dim: 1, yaw: s.yaw, pitch: s.pitch,
+      };
+    }
     if (s.calm && !layout.narrow) {
       // Fit the portrait between the top bar and the facts row, level with the text.
       const unit = VIEW_H / layout.h;
@@ -226,6 +238,9 @@ export const createStage = (host, { image, reduced, light = false }) => {
   const draw = (dt) => {
     const k = reduced ? 1e4 : 1;
     const g = goal();
+    // Scrolling moves a pinned shape at once; only the way into the slot is eased.
+    if (slot && slotY !== null) pose.y += g.y - slotY;
+    slotY = slot ? g.y : null;
     for (const key of Object.keys(pose)) pose[key] = THREE.MathUtils.damp(pose[key], g[key], 3.4 * k, dt);
     dragYaw = THREE.MathUtils.damp(dragYaw, dragTarget, 7 * k, dt);
     if (!reduced) spin += dt * (SHAPES[current ?? "field"].spin ?? 0);
@@ -297,11 +312,11 @@ export const createStage = (host, { image, reduced, light = false }) => {
   const warm = (x, y, strength) => {
     const trail = uniforms.uTrail.value;
     if (Math.hypot(x - lastX, y - lastY) > 0.035) {
-      slot = (slot + 1) % TRAIL;
+      trailAt = (trailAt + 1) % TRAIL;
       lastX = x;
       lastY = y;
     }
-    trail[slot].set(x, y, strength);
+    trail[trailAt].set(x, y, strength);
   };
   const onMove = (e) => {
     if (reduced) return;
@@ -344,7 +359,12 @@ export const createStage = (host, { image, reduced, light = false }) => {
       lightTarget = on ? 1 : 0;
       if (reduced) draw(1);
     },
-    go(name) {
+    go(name, box = null) {
+      if (box !== slot) {
+        slot = box;
+        slotY = null;
+      }
+      if (reduced && slot && name === current) draw(1);
       if (name === current || !SHAPES[name]) return;
       // Start from wherever the points are now, even halfway through a morph.
       const a = from.array;
