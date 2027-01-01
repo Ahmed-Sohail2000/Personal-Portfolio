@@ -32,4 +32,9 @@ export default [
       ],
     },
   },
+  {
+    // The router exports a config object, not components.
+    files: ["src/routes/**"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
 ];

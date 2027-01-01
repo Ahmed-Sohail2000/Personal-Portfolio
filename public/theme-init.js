@@ -1,14 +1,14 @@
-// Runs before first paint. Sets the theme so there is no flash of the wrong
-// palette. External (not inline) so the Content-Security-Policy can keep
-// script-src 'self' with no 'unsafe-inline'.
+// Runs before first paint so the page never flashes the wrong palette.
+// External, not inline, because the Content-Security-Policy blocks inline scripts.
 (function () {
+  var theme = null;
   try {
-    var stored = localStorage.getItem("theme");
-    document.documentElement.setAttribute(
-      "data-theme",
-      stored === "dark" ? "dark" : "light"
-    );
+    theme = localStorage.getItem("theme");
   } catch {
-    document.documentElement.setAttribute("data-theme", "light");
+    /* storage unavailable */
   }
+  if (theme !== "light" && theme !== "dark") {
+    theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  }
+  document.documentElement.setAttribute("data-theme", theme);
 })();

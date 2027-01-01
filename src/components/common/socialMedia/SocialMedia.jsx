@@ -30,7 +30,7 @@ const socialIcons = [
 ];
 
 const SocialMedia = () => (
-  <div className="flex items-center gap-2.5">
+  <div className="flex items-center gap-3">
     {socialIcons.map((item) => {
       const external = item.link.startsWith("http");
       return (
@@ -40,9 +40,9 @@ const SocialMedia = () => (
           target={external ? "_blank" : undefined}
           rel={external ? "noopener noreferrer" : undefined}
           aria-label={item.label}
-          className="flex h-9 w-9 items-center justify-center rounded-[3px] border border-line text-ink-soft transition-[color,border-color,transform] duration-150 ease-snap hover:-translate-y-0.5 hover:border-ink hover:text-ink"
+          className="btn btn-plain btn-icon"
         >
-          <FontAwesomeIcon icon={item.icon} className="text-base" />
+          <FontAwesomeIcon icon={item.icon} className="text-lg" />
         </a>
       );
     })}
