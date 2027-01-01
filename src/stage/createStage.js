@@ -3,15 +3,17 @@ import { SHAPES, portrait, scatter } from "./shapes";
 
 const TRAIL = 14;
 const MORPH = 1.5;
+/** Height of the visible area at the shapes' distance, in scene units. */
+const VIEW_H = 2 * 7 * Math.tan((17.5 * Math.PI) / 180);
 
 const vertexShader = /* glsl */ `
   attribute vec4 aFrom;
   attribute vec4 aTo;
   attribute float aSeed;
-  uniform float uMix, uTime, uKindA, uKindB, uAspect, uSize, uLift, uSolid;
+  uniform float uMix, uTime, uKindA, uKindB, uAspect, uSize, uLift, uSolid, uStir;
   uniform vec3 uTrail[${TRAIL}];
   uniform vec3 uPulse;
-  varying float vHeat;
+  varying float vHeat, vStir;
 
   vec4 live(vec4 p, float kind) {
     float t = uTime;
@@ -83,16 +85,29 @@ const vertexShader = /* glsl */ `
     view.xy += (push * 0.55 + normalize(q + 1e-4) * ring * 0.28) * uLift;
     view.z += (warm * 0.22 + ring * 0.3) * uLift;
 
-    vHeat = clamp(p.w + warm * 0.5 + ring * 0.7 + flight * 0.12, 0.0, 1.0);
+    // Shapes break into loose pixels around the pointer, then re-form.
+    float stir = uStir * (smoothstep(0.12, 0.85, warm) + ring * 0.8);
+    float drift = a + uTime * (0.8 + aSeed * 1.6);
+    vec2 away = push / max(length(push), 0.02) + normalize(q + 1e-4) * ring;
+    // Uneven throw: most pixels stay near their place, a few fly far, so it reads as spray.
+    float fling = fract(a * 7.3);
+    float reach = mix(0.03 + 0.5 * fling * fling * fling, 0.02 + 0.13 * fling, uSolid);
+    float orbit = mix(0.03 + 0.12 * fract(a * 11.9), 0.1, uSolid);
+    view.xy += stir * (away * reach + vec2(cos(drift), sin(drift * 1.3)) * orbit);
+    view.z += stir * 0.5 * fract(a * 3.7);
+
+    vHeat = clamp(p.w + (warm * 0.5 + ring * 0.7) * 0.3 + flight * 0.12, 0.0, 1.0);
     gl_Position = projectionMatrix * view;
     // Portrait points are evenly sized so dark areas close up instead of gapping.
-    gl_PointSize = uSize * mix(0.62 + vHeat * 0.75, 1.3, uSolid) / -view.z;
+    gl_PointSize = uSize * mix(0.62 + vHeat * 0.75, mix(0.5, 1.1, smoothstep(0.035, 0.07, p.w)), uSolid)
+      * (1.0 + 0.25 * stir * (1.0 - uSolid)) / -view.z;
+    vStir = stir;
   }
 `;
 
 const fragmentShader = /* glsl */ `
   uniform float uDim, uLight, uSolid;
-  varying float vHeat;
+  varying float vHeat, vStir;
   vec3 ramp(float h) {
     vec3 c = mix(vec3(0.13, 0.10, 0.36), vec3(0.40, 0.14, 0.62), smoothstep(0.0, 0.25, h));
     c = mix(c, vec3(0.82, 0.19, 0.48), smoothstep(0.2, 0.48, h));
@@ -102,7 +117,8 @@ const fragmentShader = /* glsl */ `
   }
   void main() {
     float d = length(gl_PointCoord - 0.5);
-    float edge = smoothstep(0.5, 0.32, d);
+    // Round points draw the shapes; the portrait and anything loose is square pixels.
+    float edge = mix(smoothstep(0.5, 0.32, d), 1.0, step(0.5, max(uSolid, vStir * 2.0)));
     if (edge < 0.02) discard;
     // On a light page the coolest points must recede, so they go transparent
     // and the hottest stop at amber rather than white. The portrait stays solid.
@@ -151,6 +167,7 @@ export const createStage = (host, { image, reduced, light = false }) => {
     uDim: { value: 1 },
     uLight: { value: light ? 1 : 0 },
     uSolid: { value: 0 },
+    uStir: { value: 0 },
     uTrail: { value: Array.from({ length: TRAIL }, () => new THREE.Vector3(9, 9, 0)) },
     uPulse: { value: new THREE.Vector3(0, 0, 9) },
   };
@@ -166,6 +183,7 @@ export const createStage = (host, { image, reduced, light = false }) => {
 
   let lightTarget = light ? 1 : 0;
   let idle = 0;
+  let hover = null;
   const touch = window.matchMedia("(hover: none)").matches;
   let current = null;
   let mixT = 1;
@@ -181,14 +199,26 @@ export const createStage = (host, { image, reduced, light = false }) => {
 
   const goal = () => {
     const s = SHAPES[current ?? "field"];
+    if (s.calm && !layout.narrow) {
+      // Fit the portrait between the top bar and the facts row, level with the text.
+      const unit = VIEW_H / layout.h;
+      const top = 76;
+      const bottom = layout.h - (layout.h < 520 ? 16 : 172);
+      return {
+        x: layout.viewW * 0.215,
+        y: (layout.h / 2 - (top + bottom) / 2) * unit,
+        scale: Math.min(((bottom - top) * unit) / 3.25, layout.viewW / 6.5),
+        dim: 1, yaw: s.yaw, pitch: s.pitch,
+      };
+    }
     if (s.wide) return { x: 0, y: 0, scale: 1, dim: s.dim * (layout.narrow ? 0.6 : 1), yaw: s.yaw, pitch: s.pitch };
     return {
       x: layout.narrow ? 0 : layout.viewW * 0.23,
       // Projects sit lower and smaller to clear the tab bar.
-      y: layout.narrow ? (s.calm ? 0.88 : 0.72) : s.calm ? (layout.h < 520 ? -0.1 : 0.1) : -0.24,
+      y: layout.narrow ? (s.calm ? 0.88 : 0.72) : -0.24,
       scale:
         (layout.narrow ? Math.min(0.62, layout.viewW / 3.6) : Math.min(1, layout.viewW / 7)) *
-        (s.calm ? (layout.h < 520 ? 0.94 : 1.08) : layout.narrow ? 0.76 : 0.86),
+        (s.calm ? 1.08 : layout.narrow ? 0.76 : 0.86),
       dim: 1, yaw: s.yaw, pitch: s.pitch,
     };
   };
@@ -214,6 +244,8 @@ export const createStage = (host, { image, reduced, light = false }) => {
     uniforms.uLift.value = calm;
     uniforms.uLight.value = THREE.MathUtils.damp(uniforms.uLight.value, lightTarget, 9 * k, dt);
     uniforms.uSolid.value = THREE.MathUtils.damp(uniforms.uSolid.value, calm < 1 ? 1 : 0, 4 * k, dt);
+    // Gentler behind the reading sections, so the text stays clear.
+    uniforms.uStir.value = THREE.MathUtils.damp(uniforms.uStir.value, wide ? 0.5 : 1, 4 * k, dt);
     uniforms.uPulse.value.z += dt;
     uniforms.uTrail.value.forEach((v) => (v.z *= Math.exp(-dt * 2.1)));
     renderer.render(scene, camera);
@@ -229,8 +261,10 @@ export const createStage = (host, { image, reduced, light = false }) => {
       const t = uniforms.uTime.value;
       const cx = (pose.x / layout.viewW) * 2;
       const cy = (pose.y / (layout.viewW / camera.aspect)) * 2;
-      warm(cx + Math.sin(t * 0.7) * (layout.narrow ? 0.6 : 0.28), cy + Math.sin(t * 1.1) * 0.3, 0.4);
+      warm(cx + Math.sin(t * 0.7) * (layout.narrow ? 0.6 : 0.28), cy + Math.sin(t * 1.1) * 0.3, 0.3);
     }
+    // A resting mouse keeps the shape stirred; it settles once the mouse leaves.
+    if (hover && !SHAPES[current ?? "field"].wide) warm(...hover, 1);
     draw(dt);
     raf = requestAnimationFrame(frame);
   };
@@ -249,7 +283,7 @@ export const createStage = (host, { image, reduced, light = false }) => {
     renderer.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    Object.assign(layout, { w, h, viewW: 2 * 7 * Math.tan((17.5 * Math.PI) / 180) * camera.aspect, narrow: w < 1024 && w / h < 1.25 });
+    Object.assign(layout, { w, h, viewW: VIEW_H * camera.aspect, narrow: w < 1024 && w / h < 1.25 });
     uniforms.uAspect.value = camera.aspect;
     uniforms.uSize.value = h * renderer.getPixelRatio() * 0.0185 * (small ? 1.25 : 1);
     if (reduced) draw(1);
@@ -276,8 +310,10 @@ export const createStage = (host, { image, reduced, light = false }) => {
     pointer.y = y;
     if (e.pointerType !== "mouse" && !drag) return;
     idle = 0;
+    if (e.pointerType === "mouse") hover = [x, y];
     warm(x, y, 1);
   };
+  const onLeave = () => (hover = null);
   // Areas marked data-grab turn the shape on drag and ripple on press.
   let drag = null;
   const onDown = (e) => {
@@ -294,6 +330,7 @@ export const createStage = (host, { image, reduced, light = false }) => {
   const onUp = () => (drag = null);
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("pointermove", onDrag, { passive: true });
+  document.documentElement.addEventListener("pointerleave", onLeave);
   window.addEventListener("pointerdown", onDown);
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onUp);
@@ -333,6 +370,7 @@ export const createStage = (host, { image, reduced, light = false }) => {
       ro.disconnect();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointermove", onDrag);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
