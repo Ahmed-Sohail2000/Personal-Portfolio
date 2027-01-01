@@ -11,7 +11,8 @@ const loadImage = (src) =>
   });
 
 /** Fixed canvas behind the page. It takes the shape named by whichever
-    [data-shape] element is crossing the middle of the screen. */
+    [data-shape] element is crossing the middle of the screen. A [data-slot] inside that element
+    pins the shape to its box, so it scrolls with the page. */
 const Stage = () => {
   const host = useRef(null);
   const reduced = useReducedMotion();
@@ -30,7 +31,7 @@ const Stage = () => {
         const r = el.getBoundingClientRect();
         return r.top <= middle && r.bottom > middle;
       });
-      stage?.go(hit?.dataset.shape ?? "field");
+      stage?.go(hit?.dataset.shape ?? "field", hit?.querySelector("[data-slot]"));
     };
 
     Promise.all([import("./createStage"), loadImage(heatMap)])

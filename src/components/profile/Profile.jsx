@@ -5,11 +5,12 @@ import Heading from "../ui/Heading";
 import SocialMedia from "../common/socialMedia/SocialMedia";
 
 const Profile = () => (
-  <Section id="profile">
+  <Section id="profile" shape="portrait">
     <Container>
-      <div className="grid items-center gap-12 md:grid-cols-[0.8fr_1.2fr]">
-        <div className="portrait">
-          <img src={person} alt="Ahmed Sohail" width="904" height="962" loading="lazy" />
+      <div className="grid items-center gap-12 md:grid-cols-2">
+        {/* The 3D stage draws the particle portrait here; the photo is the fallback. */}
+        <div data-slot data-grab role="img" aria-label="Portrait of Ahmed Sohail" className="stage-slot">
+          <img src={person} alt="" width="904" height="962" />
         </div>
         <div>
           <Heading>From solar panels to AI agents</Heading>
