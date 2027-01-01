@@ -99,16 +99,20 @@ h3 {
     background: var(--ink);
     color: var(--surface);
   }
-  .btn-primary:hover {
-    background: var(--hot);
+  @media (hover: hover) {
+    .btn-primary:hover {
+      background: var(--hot);
+    }
   }
   .btn-plain {
     border: 1px solid var(--control);
     background: color-mix(in srgb, var(--surface) 60%, transparent);
     color: var(--ink);
   }
-  .btn-plain:hover {
-    border-color: var(--hot);
+  @media (hover: hover) {
+    .btn-plain:hover {
+      border-color: var(--hot);
+    }
   }
   .btn:disabled {
     opacity: 0.6;
@@ -127,8 +131,10 @@ h3 {
     color: var(--ink-soft);
     font-weight: 500;
   }
-  .nav-link:hover {
-    color: var(--ink);
+  @media (hover: hover) {
+    .nav-link:hover {
+      color: var(--ink);
+    }
   }
 
   /* Empty area over a 3D shape: drag turns it, press sends a ripple */
@@ -185,8 +191,10 @@ h3 {
     font-weight: 500;
     outline-offset: -3px;
   }
-  .tab:hover {
-    color: var(--ink);
+  @media (hover: hover) {
+    .tab:hover {
+      color: var(--ink);
+    }
   }
   .tab[aria-current] {
     border-color: var(--hot);
@@ -242,8 +250,10 @@ h3 {
     line-height: 1.08;
     letter-spacing: -0.045em;
   }
-  .big-email:hover {
-    color: var(--hot);
+  @media (hover: hover) {
+    .big-email:hover {
+      color: var(--hot);
+    }
   }
 
   .field {
